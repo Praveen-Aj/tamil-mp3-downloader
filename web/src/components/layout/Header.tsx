@@ -22,6 +22,19 @@ export const Header: React.FC<HeaderProps> = ({ onMenuClick }) => {
   } | null>(null);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const handleShortcut = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        searchInputRef.current?.focus();
+        searchInputRef.current?.select();
+      }
+    };
+    window.addEventListener('keydown', handleShortcut);
+    return () => window.removeEventListener('keydown', handleShortcut);
+  }, []);
 
   // Debounced search
   useEffect(() => {
@@ -83,7 +96,7 @@ export const Header: React.FC<HeaderProps> = ({ onMenuClick }) => {
       case 'songs':
         return 'Songs';
       case 'movies':
-        return 'Movies & Soundtracks';
+        return 'Soundtracks';
       case 'artists':
         return 'Artists';
       case 'charts':
@@ -113,7 +126,7 @@ export const Header: React.FC<HeaderProps> = ({ onMenuClick }) => {
     e.preventDefault();
     if (searchQuery.trim()) {
       setGlobalSearchQuery(searchQuery.trim());
-      navigateTo('search');
+      navigateTo('search', null, searchQuery.trim());
       setIsDropdownOpen(false);
     }
   };
@@ -146,9 +159,13 @@ export const Header: React.FC<HeaderProps> = ({ onMenuClick }) => {
       </button>
 
       {/* Page Title */}
-      <h1 className="title-display" style={{ fontSize: '18px', fontWeight: 700, color: 'var(--text-primary)', flexShrink: 0 }}>
+      <div className="title-display" style={{ fontSize: '18px', fontWeight: 700, color: 'var(--text-primary)', flexShrink: 0 }}>
         {getPageTitle()}
-      </h1>
+      </div>
+
+      <button className="btn-icon header-search-mobile" onClick={() => navigateTo('search')} aria-label="Open search">
+        <Search size={19} />
+      </button>
 
       {/* Global Search Bar - hidden on mobile, shown on desktop */}
       <div ref={dropdownRef} style={{ position: 'relative', flex: 1, maxWidth: '380px' }} className="header-search-full">
@@ -190,7 +207,8 @@ export const Header: React.FC<HeaderProps> = ({ onMenuClick }) => {
           </button>
           <input
             type="text"
-            placeholder="Search catalog, soundstracks, artists..."
+            ref={searchInputRef}
+            placeholder="Search catalog, soundtracks, artists…"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             onFocus={() => {

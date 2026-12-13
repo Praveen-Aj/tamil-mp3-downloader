@@ -4,7 +4,28 @@
 
 import { ApiResponse } from './types';
 
-const BASE_URL = '/api';
+/**
+ * Keep the frontend deployable as a static Cloudflare Pages site.
+ *
+ * Local development uses the Vite proxy when VITE_API_URL is omitted. In a
+ * hosted deployment, set it to the public FastAPI origin, for example:
+ * https://api.example.com/api
+ */
+export const API_BASE_URL = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '');
+const API_KEY = import.meta.env.VITE_API_KEY || '';
+
+const addApiKey = (url: string) => {
+  if (!API_KEY) return url;
+  const separator = url.includes('?') ? '&' : '?';
+  return `${url}${separator}api_key=${encodeURIComponent(API_KEY)}`;
+};
+
+export function getWebSocketUrl(path = '/downloads/ws'): string {
+  const apiUrl = new URL(API_BASE_URL, window.location.origin);
+  apiUrl.protocol = apiUrl.protocol === 'https:' ? 'wss:' : 'ws:';
+  apiUrl.pathname = `${apiUrl.pathname.replace(/\/$/, '')}${path.startsWith('/') ? path : `/${path}`}`;
+  return addApiKey(apiUrl.toString());
+}
 
 export class ApiError extends Error {
   public status: number;
@@ -22,12 +43,13 @@ async function request<T>(
   endpoint: string,
   options: RequestInit = {}
 ): Promise<ApiResponse<T>> {
-  const url = `${BASE_URL}${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`;
+  const url = `${API_BASE_URL}${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`;
   
   const headers = new Headers(options.headers || {});
   if (!headers.has('Content-Type') && options.body && typeof options.body === 'string') {
     headers.set('Content-Type', 'application/json');
   }
+  if (API_KEY) headers.set('X-API-Key', API_KEY);
 
   try {
     const response = await fetch(url, {
@@ -40,7 +62,12 @@ async function request<T>(
 
     if (!response.ok) {
       const errorMsg = data?.detail || data?.message || `Request failed with status ${response.status}`;
-      throw new ApiError(errorMsg, response.status, data);
+      const guidance = response.status === 401
+        ? ' Check the API connection configuration.'
+        : response.status >= 500
+          ? ' Try again, and check backend status if it continues.'
+          : '';
+      throw new ApiError(`${errorMsg}${guidance}`, response.status, data);
     }
 
     return data as ApiResponse<T>;
@@ -48,7 +75,7 @@ async function request<T>(
     if (err instanceof ApiError) {
       throw err;
     }
-    throw new ApiError(err?.message || 'Network request failed. Is the server running?', 0);
+    throw new ApiError('Could not reach the backend. Check that it is running, then try again.', 0);
   }
 }
 
@@ -92,10 +119,10 @@ export const api = {
   },
 
   getArtworkUrl: (category: string, id: string | number, width = 300, height = 300) => {
-    return `${BASE_URL}/artwork/${category}/${id}?width=${width}&height=${height}`;
+    return addApiKey(`${API_BASE_URL}/artwork/${category}/${id}?width=${width}&height=${height}`);
   },
 
   getStreamUrl: (songId: number) => {
-    return `${BASE_URL}/songs/${songId}/stream`;
+    return addApiKey(`${API_BASE_URL}/songs/${songId}/stream`);
   },
 };

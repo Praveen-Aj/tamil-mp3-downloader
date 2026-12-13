@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 import { Button } from './Button';
 
@@ -21,17 +21,30 @@ export const Modal: React.FC<ModalProps> = ({
   footer,
   maxWidth = '540px',
 }) => {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const previousFocus = useRef<HTMLElement | null>(null);
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
+      if (e.key === 'Tab' && dialogRef.current) {
+        const focusable = Array.from(dialogRef.current.querySelectorAll<HTMLElement>('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')).filter((el) => !el.hasAttribute('disabled'));
+        if (!focusable.length) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
     };
     if (isOpen) {
+      previousFocus.current = document.activeElement as HTMLElement;
       document.body.style.overflow = 'hidden';
       window.addEventListener('keydown', handleKeyDown);
+      requestAnimationFrame(() => dialogRef.current?.querySelector<HTMLElement>('button, input, [tabindex]:not([tabindex="-1"])')?.focus());
     }
     return () => {
       document.body.style.overflow = '';
       window.removeEventListener('keydown', handleKeyDown);
+      if (isOpen) previousFocus.current?.focus();
     };
   }, [isOpen, onClose]);
 
@@ -58,6 +71,10 @@ export const Modal: React.FC<ModalProps> = ({
       }}
     >
       <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modal-title"
         className="glass-panel"
         style={{
           width: '100%',
@@ -70,6 +87,7 @@ export const Modal: React.FC<ModalProps> = ({
           display: 'flex',
           flexDirection: 'column',
           maxHeight: '90vh',
+          overscrollBehavior: 'contain',
           animation: 'scaleIn 200ms cubic-bezier(0.16, 1, 0.3, 1)',
         }}
       >
@@ -84,7 +102,7 @@ export const Modal: React.FC<ModalProps> = ({
           }}
         >
           <div>
-            <h3 className="title-display" style={{ fontSize: '18px', color: 'var(--text-primary)' }}>
+            <h3 id="modal-title" className="title-display" style={{ fontSize: '18px', color: 'var(--text-primary)' }}>
               {title}
             </h3>
             {subtitle && (

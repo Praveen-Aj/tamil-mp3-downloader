@@ -22,7 +22,7 @@ shortcut.Arguments = """" & vbsPath & """"
 shortcut.WorkingDirectory = appDir
 shortcut.Description = "Tamil MP3 Downloader — High Fidelity Music Library"
 
-iconPath = appDir & "\assets\icon.ico"
+iconPath = appDir & "\assets\tamilmv-downloader.ico"
 If fso.FileExists(iconPath) Then
     shortcut.IconLocation = iconPath
 Else

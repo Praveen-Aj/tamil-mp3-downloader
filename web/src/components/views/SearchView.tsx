@@ -16,6 +16,7 @@ import { Button } from '../common/Button';
 import { Card } from '../common/Card';
 import { QualityBadge, DownloadStateBadge } from '../common/Badge';
 import { api } from '../../api/client';
+import { EmptyState } from '../common/EmptyState';
 
 export const SearchView: React.FC = () => {
   const { globalSearchQuery, setGlobalSearchQuery, navigateTo, showToast, refreshStats } = useApp();
@@ -152,9 +153,7 @@ export const SearchView: React.FC = () => {
           Searching across songs, movie soundtracks, and artist rosters...
         </div>
       ) : totalResults === 0 ? (
-        <div style={{ textAlign: 'center', padding: '60px', color: 'var(--text-muted)' }}>
-          No catalog matches found for "{globalSearchQuery}".
-        </div>
+        <EmptyState icon={<SearchIcon size={22} />} title={`No results for “${globalSearchQuery}”`} description="Try a song title, artist, album, or movie soundtrack. You can also import a playlist URL to add new matches." actionLabel="Import a playlist" onAction={() => navigateTo('imports')} />
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '32px' }}>
           {/* Songs Section */}

@@ -1,4 +1,4 @@
-# Tamil MP3 Downloader v4.1.0
+# TamilMV Downloader
 
 A modern, library-centric desktop application for acquiring, organizing, and managing music collections via Universal URLs (Spotify, YouTube, Regional sources) with canonical deduplication and automatic tagging.
 
@@ -8,9 +8,9 @@ A modern, library-centric desktop application for acquiring, organizing, and man
 
 ## Current Status
 
-- **Active Version:** `4.1.0`
-- **Architecture:** Canonical SQLite Engine, Pluggable Audio Providers, and Modern CustomTkinter UI
-- **Primary Runtime:** `main.py` (via `launch_app.bat` on Windows)
+- **Architecture:** Stateful FastAPI backend plus React/Vite web client
+- **Local Runtime:** `launch_app.bat` for the desktop launcher, or the web development workflow below
+- **Cloud Runtime:** Cloudflare Pages for the frontend and a Python-capable service for the API
 
 ## Key Features
 
@@ -24,7 +24,7 @@ A modern, library-centric desktop application for acquiring, organizing, and man
 - **Automatic ID3v2.3 Tagging:** Embeds Title, Artist, Album, Year, Track Number, and Cover Artwork directly into downloaded audio files.
 - **Modern Dark Design System:** Curated obsidian/navy aesthetic with semantic indicators, categorized navigation, and live notification badge pills.
 
-## Quick Start
+## Desktop quick start
 
 ```bash
 git clone https://github.com/Praveen-Aj/tamil-mp3-downloader.git
@@ -34,8 +34,34 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-To run the application:
-Double-click `launch_app.bat` or run `python main.py`.
+To run the legacy desktop UI, double-click `launch_app.bat` or run `python main.py`.
+
+For the web application on Windows, use the desktop shortcut `TamilMV Downloader.lnk` when it is installed. It starts the local backend and opens the browser when the API is healthy. The web app is served at `http://127.0.0.1:8765` by the desktop launcher.
+
+## Web application quick start
+
+Install the Python dependencies and start the API:
+
+```powershell
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+python -m uvicorn api.app:app --reload --port 8000
+```
+
+In a second terminal, start the React client:
+
+```powershell
+cd web
+npm ci
+npm run dev
+```
+
+Open `http://localhost:3000`. With no `VITE_API_URL`, Vite proxies API and WebSocket traffic to `http://127.0.0.1:8000`.
+
+## Web deployment
+
+The React web client lives in [`web/`](web/) and is ready for Cloudflare Pages. Cloudflare hosts the static frontend; the FastAPI downloader runs as a separate Python service because it needs persistent SQLite/filesystem storage, background download workers, audio streaming, and WebSockets. See [`docs/WEB_APPLICATION.md`](docs/WEB_APPLICATION.md) for the architecture and [`docs/CLOUDFLARE_DEPLOYMENT.md`](docs/CLOUDFLARE_DEPLOYMENT.md) for deployment.
 
 ## Testing
 
@@ -54,6 +80,8 @@ pytest -m live -v
 ## Documentation
 
 - **Architecture Blueprint:** `docs/architecture.md`
+- **Web application guide:** `docs/WEB_APPLICATION.md`
+- **Cloudflare deployment:** `docs/CLOUDFLARE_DEPLOYMENT.md`
 - Build/download guide: `docs/DOWNLOAD.md`
 - Contribution guide: `docs/CONTRIBUTING.md`
 

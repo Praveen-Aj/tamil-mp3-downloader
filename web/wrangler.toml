@@ -1,0 +1,3 @@
+name = "tamil-mp3-downloader-web"
+compatibility_date = "2026-12-12"
+pages_build_output_dir = "dist"

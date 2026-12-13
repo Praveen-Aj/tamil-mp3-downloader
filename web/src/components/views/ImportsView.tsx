@@ -23,6 +23,7 @@ export const ImportsView: React.FC = () => {
   const { showToast, refreshStats, navigateTo } = useApp();
   const [url, setUrl] = useState('');
   const [loading, setLoading] = useState(false);
+  const [analysisStatus, setAnalysisStatus] = useState('');
   const [downloading, setDownloading] = useState(false);
   const [currentJob, setCurrentJob] = useState<ImportJob | null>(null);
   const [selectedItemIds, setSelectedItemIds] = useState<Set<number>>(new Set());
@@ -34,10 +35,13 @@ export const ImportsView: React.FC = () => {
     }
 
     setLoading(true);
+    setAnalysisStatus('Connecting to source…');
     setSelectedItemIds(new Set());
     try {
+      setAnalysisStatus('Reading playlist metadata…');
       const res = await importsApi.startUrlImport(url.trim());
       if (res.success && res.data) {
+        setAnalysisStatus('Matching tracks to your catalog…');
         const job = res.data;
         setCurrentJob(job);
         showToast('Playlist analysis and track matching complete', 'success');
@@ -51,8 +55,10 @@ export const ImportsView: React.FC = () => {
           }
         });
         setSelectedItemIds(initialSelected);
+        setAnalysisStatus('');
       }
     } catch (err: any) {
+      setAnalysisStatus('');
       showToast(err.message || 'Failed to analyze playlist URL', 'error');
     } finally {
       setLoading(false);
@@ -237,6 +243,7 @@ export const ImportsView: React.FC = () => {
         >
           Analyze & Match Tracks <ArrowRight size={16} />
         </Button>
+        {analysisStatus && <span role="status" style={{ fontSize: '12px', color: 'var(--text-muted)', textAlign: 'center' }}>{analysisStatus}</span>}
       </div>
 
       {/* 3. Job Status & Actions Display */}

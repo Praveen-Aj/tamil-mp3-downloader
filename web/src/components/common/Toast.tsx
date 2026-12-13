@@ -9,6 +9,8 @@ export const ToastContainer: React.FC = () => {
 
   return (
     <div
+      aria-live="polite"
+      aria-atomic="false"
       style={{
         position: 'fixed',
         top: '20px',
@@ -41,6 +43,7 @@ export const ToastContainer: React.FC = () => {
         return (
           <div
             key={toast.id}
+            role={toast.type === 'error' ? 'alert' : 'status'}
             className="glass-panel"
             style={{
               pointerEvents: 'auto',
@@ -55,7 +58,7 @@ export const ToastContainer: React.FC = () => {
               animation: 'slide-in-right 0.25s cubic-bezier(0.16, 1, 0.3, 1)',
             }}
           >
-            <Icon size={20} color={color} style={{ flexShrink: 0, marginTop: '2px' }} />
+            <Icon aria-hidden="true" size={20} color={color} style={{ flexShrink: 0, marginTop: '2px' }} />
             <div style={{ flex: 1 }}>
               {toast.title && (
                 <div style={{ fontWeight: 600, fontSize: '13px', color: 'var(--text-primary)' }}>
@@ -68,6 +71,7 @@ export const ToastContainer: React.FC = () => {
             </div>
             <button
               onClick={() => removeToast(toast.id)}
+              aria-label={`Dismiss ${toast.title || 'notification'}`}
               style={{
                 color: 'var(--text-muted)',
                 cursor: 'pointer',

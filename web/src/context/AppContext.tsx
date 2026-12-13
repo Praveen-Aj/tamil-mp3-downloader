@@ -21,6 +21,27 @@ export type ViewType =
   | 'movie_detail'
   | 'artist_detail';
 
+const viewFromPath = (pathname: string): { view: ViewType; entityId: string | null } => {
+  const parts = pathname.replace(/^\/+|\/+$/g, '').split('/').filter(Boolean);
+  const [section, id] = parts;
+  const routes: Record<string, ViewType> = {
+    songs: 'songs', movies: 'movies', artists: 'artists', charts: 'charts',
+    playlists: 'playlists', favorites: 'favorites', downloads: 'downloads',
+    imports: 'imports', settings: 'settings', search: 'search',
+  };
+  if (!section) return { view: 'dashboard', entityId: null };
+  if (section === 'movies' && id) return { view: 'movie_detail', entityId: id };
+  if (section === 'artists' && id) return { view: 'artist_detail', entityId: id };
+  return { view: routes[section] || 'dashboard', entityId: null };
+};
+
+const pathForView = (view: ViewType, entityId: number | string | null) => {
+  if (view === 'dashboard') return '/';
+  if (view === 'movie_detail') return `/movies/${entityId}`;
+  if (view === 'artist_detail') return `/artists/${entityId}`;
+  return `/${view}`;
+};
+
 export interface ToastMessage {
   id: string;
   type: 'success' | 'error' | 'info' | 'warning';
@@ -31,7 +52,7 @@ export interface ToastMessage {
 interface AppContextValue {
   currentView: ViewType;
   selectedEntityId: number | string | null;
-  navigateTo: (view: ViewType, entityId?: number | string | null) => void;
+  navigateTo: (view: ViewType, entityId?: number | string | null, query?: string) => void;
   stats: SystemStats | null;
   refreshStats: () => Promise<void>;
   toasts: ToastMessage[];
@@ -45,17 +66,32 @@ interface AppContextValue {
 const AppContext = createContext<AppContextValue | null>(null);
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [currentView, setCurrentView] = useState<ViewType>('dashboard');
-  const [selectedEntityId, setSelectedEntityId] = useState<number | string | null>(null);
+  const initialRoute = viewFromPath(window.location.pathname);
+  const [currentView, setCurrentView] = useState<ViewType>(initialRoute.view);
+  const [selectedEntityId, setSelectedEntityId] = useState<number | string | null>(initialRoute.entityId);
   const [stats, setStats] = useState<SystemStats | null>(null);
   const [isBackendHealthy, setIsBackendHealthy] = useState(true);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
-  const [globalSearchQuery, setGlobalSearchQuery] = useState('');
+  const [globalSearchQuery, setGlobalSearchQuery] = useState(() => new URLSearchParams(window.location.search).get('q') || '');
 
-  const navigateTo = useCallback((view: ViewType, entityId: number | string | null = null) => {
+  const navigateTo = useCallback((view: ViewType, entityId: number | string | null = null, query?: string) => {
     setCurrentView(view);
     setSelectedEntityId(entityId);
+    const searchValue = query ?? globalSearchQuery;
+    const params = view === 'search' && searchValue.trim() ? `?q=${encodeURIComponent(searchValue.trim())}` : '';
+    window.history.pushState({}, '', `${pathForView(view, entityId)}${params}`);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [globalSearchQuery]);
+
+  useEffect(() => {
+    const handlePopState = () => {
+      const route = viewFromPath(window.location.pathname);
+      setCurrentView(route.view);
+      setSelectedEntityId(route.entityId);
+      setGlobalSearchQuery(new URLSearchParams(window.location.search).get('q') || '');
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
   const showToast = useCallback((message: string, type: ToastMessage['type'] = 'info', title?: string) => {

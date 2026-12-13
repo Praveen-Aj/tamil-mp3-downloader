@@ -22,6 +22,7 @@ export const SettingsView: React.FC = () => {
   const [preferredQuality, setPreferredQuality] = useState(320);
   const [pathStatus, setPathStatus] = useState<{ isValid: boolean; message: string; authoritativePath?: string } | null>(null);
   const [saving, setSaving] = useState(false);
+  const isHosted = import.meta.env.VITE_HOSTED_MODE === 'true';
 
   // Playback settings (persisted in localStorage)
   const [autoplayNext, setAutoplayNext] = useState(() => {
@@ -153,7 +154,12 @@ export const SettingsView: React.FC = () => {
           <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '8px' }}>
             Local directory where finalized MP3 songs and soundtrack album collections are saved.
           </div>
-          <div style={{ display: 'flex', gap: '10px', width: '100%' }}>
+          {isHosted ? (
+            <div style={{ display: 'flex', gap: '10px', alignItems: 'flex-start', padding: '12px', borderRadius: 'var(--radius-md)', backgroundColor: 'rgba(212, 163, 89, 0.08)', border: '1px solid rgba(212, 163, 89, 0.2)' }}>
+              <ShieldCheck size={18} color="var(--accent-primary)" style={{ flexShrink: 0 }} />
+              <div style={{ fontSize: '12px', color: 'var(--text-secondary)', lineHeight: 1.5 }}><strong style={{ color: 'var(--text-primary)' }}>Server-managed storage</strong><br />Cloud deployments keep downloads in backend storage configured by the server. A local filesystem path is not editable from the browser.</div>
+            </div>
+          ) : <div style={{ display: 'flex', gap: '10px', width: '100%' }}>
             <input
               type="text"
               value={downloadDir}
@@ -178,7 +184,7 @@ export const SettingsView: React.FC = () => {
             >
               <Folder size={14} /> Validate Path
             </Button>
-          </div>
+          </div>}
 
           {pathStatus && (
             <div

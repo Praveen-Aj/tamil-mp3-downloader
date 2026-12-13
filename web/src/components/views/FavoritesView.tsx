@@ -322,7 +322,7 @@ export const FavoritesView: React.FC = () => {
           songs.map((song) => (
             <div key={`m-${song.id}`} className="mobile-track-card">
               <img
-                src={`/api/artwork/song/${song.id}?w=44&h=44`}
+                src={api.getArtworkUrl('song', song.id, 44, 44)}
                 alt={song.title}
                 className="mobile-track-card__art"
                 onError={(e) => {

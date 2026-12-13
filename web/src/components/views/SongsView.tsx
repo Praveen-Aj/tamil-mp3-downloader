@@ -22,6 +22,7 @@ import { useApp } from '../../context/AppContext';
 import { Button } from '../common/Button';
 import { QualityBadge, DownloadStateBadge } from '../common/Badge';
 import { api } from '../../api/client';
+import { ConfirmActionModal } from '../common/ConfirmActionModal';
 
 export const SongsView: React.FC = () => {
   const { playSong } = useAudioPlayer();
@@ -44,6 +45,7 @@ export const SongsView: React.FC = () => {
   // Delete modal state
   const [deleteModalSong, setDeleteModalSong] = useState<Song | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [confirmMissingOpen, setConfirmMissingOpen] = useState(false);
 
   const loadSongs = useCallback(async () => {
     setLoading(true);
@@ -88,6 +90,7 @@ export const SongsView: React.FC = () => {
 
   // Handle download all missing
   const handleDownloadAllMissing = async () => {
+    setConfirmMissingOpen(false);
     setBatchActionLoading(true);
     try {
       const res = await songsApi.downloadMissingSongs(320);
@@ -328,7 +331,7 @@ export const SongsView: React.FC = () => {
           <Button
             variant="secondary"
             size="sm"
-            onClick={handleDownloadAllMissing}
+            onClick={() => setConfirmMissingOpen(true)}
             loading={batchActionLoading}
             aria-label="Download All Missing Tracks"
           >
@@ -336,6 +339,8 @@ export const SongsView: React.FC = () => {
           </Button>
         </div>
       </div>
+
+      <ConfirmActionModal isOpen={confirmMissingOpen} title="Download missing tracks" count={Math.max(0, (stats?.total_songs ?? total) - (stats?.total_owned ?? 0))} loading={batchActionLoading} onClose={() => setConfirmMissingOpen(false)} onConfirm={handleDownloadAllMissing} />
 
       {/* Songs Table */}
       <div className="table-card">

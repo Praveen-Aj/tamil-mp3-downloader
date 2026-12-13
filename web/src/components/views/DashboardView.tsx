@@ -17,6 +17,7 @@ import { songsApi, moviesApi, artistsApi, downloadsApi } from '../../api/endpoin
 import { Song, Movie, Artist } from '../../api/types';
 import { useAudioPlayer } from '../../context/AudioPlayerContext';
 import { api } from '../../api/client';
+import { ConfirmActionModal } from '../common/ConfirmActionModal';
 
 export const DashboardView: React.FC = () => {
   const { stats, navigateTo, showToast, refreshStats } = useApp();
@@ -28,6 +29,7 @@ export const DashboardView: React.FC = () => {
   const [topArtists, setTopArtists] = useState<Artist[]>([]);
   const [_loading, setLoading] = useState(true);
   const [queuingMissing, setQueuingMissing] = useState(false);
+  const [confirmMissingOpen, setConfirmMissingOpen] = useState(false);
 
   useEffect(() => {
     const loadDashboard = async () => {
@@ -61,6 +63,7 @@ export const DashboardView: React.FC = () => {
   }, []);
 
   const handleDownloadAllMissing = async () => {
+    setConfirmMissingOpen(false);
     setQueuingMissing(true);
     try {
       const res = await songsApi.downloadMissingSongs(320);
@@ -120,6 +123,7 @@ export const DashboardView: React.FC = () => {
 
   const missingCount = Math.max(0, (stats?.total_songs ?? 0) - (stats?.total_owned ?? 0));
   const spotlightMovie = featuredMovies.length > 0 ? featuredMovies[0] : null;
+  const fallbackArtwork = (title: string, subtitle?: string) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240"><rect width="100%" height="100%" fill="#101014"/><circle cx="120" cy="92" r="42" fill="#2b2419"/><text x="120" y="98" text-anchor="middle" fill="#D4A359" font-size="34">♪</text><text x="120" y="165" text-anchor="middle" fill="#f8fafc" font-size="14" font-family="sans-serif">${title.slice(0, 24)}</text><text x="120" y="186" text-anchor="middle" fill="#9ca3af" font-size="10" font-family="sans-serif">${(subtitle || 'Tamil Soundtrack').slice(0, 28)}</text></svg>`)}`;
 
   return (
     <div className="view-container" style={{ gap: '32px' }}>
@@ -191,7 +195,7 @@ export const DashboardView: React.FC = () => {
                 }}
               >
                 <Sparkles size={12} />
-                <span>Soundtrack Spotlight</span>
+                <span>Featured Soundtrack</span>
               </div>
 
               <h1
@@ -366,7 +370,7 @@ export const DashboardView: React.FC = () => {
             {/* Quick Action Inside Pulse */}
             {missingCount > 0 ? (
               <button
-                onClick={handleDownloadAllMissing}
+                onClick={() => setConfirmMissingOpen(true)}
                 disabled={queuingMissing}
                 className="btn btn-primary"
                 style={{
@@ -393,12 +397,20 @@ export const DashboardView: React.FC = () => {
                   fontWeight: 600,
                 }}
               >
-                Catalog Synchronized (100% Ready)
+                {stats?.total_owned ?? downloadedSongs.length} of {stats?.total_songs ?? 0} catalog tracks ready to stream
               </div>
             )}
           </div>
         </div>
       </div>
+
+      <section className="table-card" style={{ padding: '18px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '18px', flexWrap: 'wrap' }} aria-label="How the app works">
+        <div>
+          <h2 style={{ margin: 0, fontSize: '15px', color: 'var(--text-primary)' }}>New to the console?</h2>
+          <p style={{ margin: '5px 0 0', fontSize: '12px', color: 'var(--text-secondary)' }}>Import a playlist, review the matched tracks, then queue only what you want to keep.</p>
+        </div>
+        <button className="btn btn-secondary" onClick={() => navigateTo('imports')} style={{ flexShrink: 0 }}>How it works <ChevronRight size={14} /></button>
+      </section>
 
       {/* 2. Recently Downloaded Shelf (Vinyl Record Aesthetic) */}
       {downloadedSongs.length > 0 && (
@@ -462,8 +474,7 @@ export const DashboardView: React.FC = () => {
                     style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                     loading="lazy"
                     onError={(e) => {
-                      (e.target as HTMLImageElement).src =
-                        'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" fill="%23101014"><rect width="200" height="200"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="%23D4A359" font-size="24">🎵</text></svg>';
+                      (e.target as HTMLImageElement).src = fallbackArtwork(song.title, song.artist);
                     }}
                   />
                   <div className="poster-overlay-btn">
@@ -716,14 +727,16 @@ export const DashboardView: React.FC = () => {
               </h2>
             </div>
             <button
-              onClick={handleDownloadAllMissing}
+                onClick={() => setConfirmMissingOpen(true)}
               disabled={queuingMissing}
               className="btn btn-secondary"
               style={{ fontSize: '12px', padding: '6px 14px', borderRadius: 'var(--radius-pill)' }}
             >
               <Download size={13} /> Download All Missing
             </button>
-          </div>
+      </div>
+
+      <ConfirmActionModal isOpen={confirmMissingOpen} title="Download missing tracks" count={missingCount} loading={queuingMissing} onClose={() => setConfirmMissingOpen(false)} onConfirm={handleDownloadAllMissing} />
 
           <div
             style={{

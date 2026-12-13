@@ -3,6 +3,7 @@
  */
 
 import React, { createContext, useContext, useEffect, useRef, useState, useCallback } from 'react';
+import { getWebSocketUrl } from '../api/client';
 
 type WebSocketEventHandler = (data: any) => void;
 
@@ -20,10 +21,7 @@ export const WebSocketProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const reconnectTimeoutRef = useRef<any>(null);
 
   const connect = useCallback(() => {
-    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const host = window.location.host;
-    // In dev mode with proxy or standalone, connect to host or backend
-    const wsUrl = `${protocol}//${host}/api/downloads/ws`;
+    const wsUrl = getWebSocketUrl('/downloads/ws');
 
     try {
       const ws = new WebSocket(wsUrl);

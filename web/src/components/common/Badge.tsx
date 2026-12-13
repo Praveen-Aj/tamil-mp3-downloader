@@ -28,7 +28,7 @@ export const QualityBadge: React.FC<{
     const targetKbps = [320, 192, 128].includes(numQuality) ? numQuality : 320;
     return (
       <span className={`quality-chip ${className}`} style={style}>
-        {targetKbps} kbps · Target
+        Target quality: {targetKbps} kbps
       </span>
     );
   }

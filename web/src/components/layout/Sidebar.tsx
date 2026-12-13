@@ -66,7 +66,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
       title: 'System',
       items: [
         { id: 'imports', label: 'Import URLs', icon: <Link2 size={17} /> },
-        { id: 'settings', label: 'Preferences', icon: <Settings size={17} /> },
+        { id: 'settings', label: 'Settings', icon: <Settings size={17} /> },
       ],
     },
   ];
@@ -279,7 +279,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '11px' }}>
               <span style={{ color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '5px' }}>
                 <CheckCircle2 size={12} color="var(--color-success)" />
-                <span>Ready</span>
+                <span>{stats ? 'Backend connected' : 'Connecting to backend'}</span>
               </span>
               <span style={{ color: 'var(--text-primary)', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
                 {stats?.total_owned ?? 0} tracks
@@ -302,7 +302,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
       <nav className="mobile-nav-bar" aria-label="Main navigation">
         {[
           { id: 'dashboard' as ViewType, label: 'Home', icon: <LayoutDashboard size={20} /> },
-          { id: 'movies' as ViewType, label: 'Movies', icon: <Film size={20} /> },
+          { id: 'movies' as ViewType, label: 'Soundtracks', icon: <Film size={20} /> },
           { id: 'songs' as ViewType, label: 'Tracks', icon: <Music size={20} /> },
           { id: 'downloads' as ViewType, label: 'Queue', icon: <ArrowDownCircle size={20} /> },
           { id: 'settings' as ViewType, label: 'More', icon: <MoreHorizontal size={20} />, openSidebar: true },

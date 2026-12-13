@@ -161,6 +161,14 @@ class Settings:
     @property
     def output_dir(self) -> Path:
         """Get authoritative absolute output directory."""
+        configured_download_dir = os.environ.get("TAMIL_MP3_DOWNLOAD_DIR", "").strip()
+        if configured_download_dir:
+            return Path(configured_download_dir).expanduser().resolve()
+
+        deployment_data_dir = self._deployment_data_dir()
+        if deployment_data_dir is not None:
+            return (deployment_data_dir / "downloads").resolve()
+
         val = self.get("download.output_dir", "downloads")
         p = Path(val) if val else Path("downloads")
         if "pytest" in str(p).lower() and not p.exists():
@@ -198,6 +206,11 @@ class Settings:
     @property
     def user_data_dir(self) -> Path:
         """Get OS-specific user data directory."""
+        deployment_data_dir = self._deployment_data_dir()
+        if deployment_data_dir is not None:
+            deployment_data_dir.mkdir(parents=True, exist_ok=True)
+            return deployment_data_dir
+
         if os.name == 'nt':  # Windows
             data_dir = Path(os.environ.get('APPDATA', Path.home() / 'AppData' / 'Roaming'))
         else:  # Linux/Mac
@@ -209,10 +222,26 @@ class Settings:
     @property
     def library_db_path(self) -> Path:
         """Get path to library database."""
+        configured_library_db = os.environ.get("TAMIL_MP3_LIBRARY_DB", "").strip()
+        if configured_library_db:
+            return Path(configured_library_db).expanduser().resolve()
+
+        deployment_data_dir = self._deployment_data_dir()
+        if deployment_data_dir is not None:
+            return (deployment_data_dir / "library.db").resolve()
+
         custom_path = self.get("library.database_path", "")
         if custom_path:
             return Path(custom_path)
         return self.user_data_dir / 'library.db'
+
+    @staticmethod
+    def _deployment_data_dir() -> Optional[Path]:
+        """Return the explicit persistent data root used by hosted deployments."""
+        configured_data_dir = os.environ.get("TAMIL_MP3_DATA_DIR", "").strip()
+        if not configured_data_dir:
+            return None
+        return Path(configured_data_dir).expanduser()
 
     @property
     def library_enabled(self) -> bool:

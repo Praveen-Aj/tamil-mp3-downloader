@@ -19,7 +19,9 @@ def main():
 
     try:
         import uvicorn
-        uvicorn.run("api.app:app", host="127.0.0.1", port=8765, log_level="info")
+        host = os.getenv("HOST", "127.0.0.1")
+        port = int(os.getenv("PORT", "8765"))
+        uvicorn.run("api.app:app", host=host, port=port, log_level="info")
     except Exception as e:
         import traceback
         with open(os.path.join(base_dir, "run_server_crash.txt"), "w") as f:

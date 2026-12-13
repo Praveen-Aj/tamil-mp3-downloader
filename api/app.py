@@ -4,6 +4,8 @@ Main FastAPI Web Application Entry Point for V6 Web Platform.
 
 import asyncio
 import logging
+import os
+import secrets
 from contextlib import asynccontextmanager
 from typing import AsyncGenerator
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Request
@@ -101,10 +103,33 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
 
-    # 1. Enable CORS for local web dev and LAN devices
+    # Optional shared-key boundary for public/static frontend deployments.
+    # Leave unset for local development; production should set the same key in
+    # TAMIL_MP3_API_KEY and the frontend VITE_API_KEY build secret.
+    api_key = os.getenv("TAMIL_MP3_API_KEY", "").strip()
+
+    @app.middleware("http")
+    async def require_api_key(request: Request, call_next):
+        if api_key and request.url.path.startswith("/api") and request.method != "OPTIONS":
+            supplied = request.headers.get("x-api-key") or request.query_params.get("api_key")
+            if not supplied or not secrets.compare_digest(supplied, api_key):
+                return JSONResponse(status_code=401, content={"success": False, "message": "Valid API key required"})
+        return await call_next(request)
+
+    # 1. Enable CORS for local web dev and a separately hosted Pages frontend.
+    #    Use an explicit allow-list when credentials are enabled; '*' is not a
+    #    valid browser origin when Access-Control-Allow-Credentials is true.
+    configured_origins = os.getenv(
+        "CORS_ORIGINS",
+        "http://localhost:3000,http://127.0.0.1:3000,https://tamil-mp3-downloader-web.pages.dev",
+    )
+    allow_origins = [origin.strip() for origin in configured_origins.split(",") if origin.strip()]
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["*"],
+        allow_origins=allow_origins,
+        # Permit any local dev-server port without weakening the production
+        # allow-list supplied through CORS_ORIGINS.
+        allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$",
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
@@ -115,6 +140,11 @@ def create_app() -> FastAPI:
     @app.websocket("/api/downloads/ws")
     @app.websocket("/ws/downloads")
     async def websocket_events(websocket: WebSocket) -> None:
+        if api_key:
+            supplied = websocket.headers.get("x-api-key") or websocket.query_params.get("api_key")
+            if not supplied or not secrets.compare_digest(supplied, api_key):
+                await websocket.close(code=1008, reason="Valid API key required")
+                return
         await ws_manager.connect(websocket)
         try:
             while True:
